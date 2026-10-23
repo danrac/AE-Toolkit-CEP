@@ -1573,9 +1573,26 @@ function aetoolkitCepOrganizeDms(snapshot, ratio) {
     }
     return moved;
 }
+function aetoolkitCepRemoveEmptyOrganizerFolders(snapshot) {
+    var root = app.project.rootFolder, folders = [], removed = 0, i, folder, ancestor, depth;
+    for (i = 0; i < snapshot.folders.length; i++) {
+        folder = snapshot.folders[i];
+        if (folder === root || snapshot.protectedIds[folder.id]) continue;
+        depth = 0; ancestor = folder.parentFolder;
+        while (ancestor && ancestor !== root) { depth++; ancestor = ancestor.parentFolder; }
+        folders.push({ folder: folder, depth: depth });
+    }
+    // Remove children first, so newly empty parents are handled in the same pass.
+    folders.sort(function (a, b) { return b.depth - a.depth; });
+    for (i = 0; i < folders.length; i++) {
+        folder = folders[i].folder;
+        if (folder.numItems === 0) { folder.remove(); removed++; }
+    }
+    return removed;
+}
 function aetoolkitCepOrganizeProject(preset) {
     try {
-        var allowed = { basic: true, "dms-16x9": true, "dms-9x16": true, "dms-4x5": true, "dms-1x1": true }, snapshot, moved;
+        var allowed = { basic: true, "dms-16x9": true, "dms-9x16": true, "dms-4x5": true, "dms-1x1": true }, snapshot, moved, removedFolders;
         if (!allowed[preset]) throw new Error("Choose an organizer preset.");
         app.beginUndoGroup("AE Toolkit CEP: Organize project");
         try {
@@ -1583,8 +1600,9 @@ function aetoolkitCepOrganizeProject(preset) {
             aetoolkitCepLiftSelectedItems(snapshot);
             if (preset === "basic") moved = aetoolkitCepOrganizeBasic(snapshot);
             else moved = aetoolkitCepOrganizeDms(snapshot, preset.substring(4));
+            removedFolders = aetoolkitCepRemoveEmptyOrganizerFolders(snapshot);
         } finally { app.endUndoGroup(); }
-        return AEToolkitJSON.stringify({ moved: moved, selectedAtRoot: snapshot.selected.length });
+        return AEToolkitJSON.stringify({ moved: moved, selectedAtRoot: snapshot.selected.length, removedFolders: removedFolders });
     } catch (error) { return "ERROR: " + error.toString(); }
 }
 

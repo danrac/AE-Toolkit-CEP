@@ -1,6 +1,6 @@
 # Toolbox 2 panel guide
 
-For **0.1.40**. [Home and installation](../README.md) · [Client formats and CSV guide](CLIENT-FORMATS.md)
+For **0.1.41**. [Home and installation](../README.md) · [Client formats and CSV guide](CLIENT-FORMATS.md)
 
 The client-format screenshots were refreshed for 0.1.39 using the bundled-assets Example Studio CSV. Other sections retain earlier 0.1.33 browser layout previews where noted. Preview saves are simulated; native actions require AE. Scroll inside the panel to reach modules below the visible area.
 
@@ -137,7 +137,11 @@ Here `fFrameDurVal` is the source comp's FPS. Multiplying by the checker comp's 
 
 ### Organize project
 
-Choose Basic project folders or a DMS aspect-ratio preset, then **Organize project**. Organization changes folders inside AE's Project panel, not the disk folder layout. Selected Project-panel items remain at the root and are excluded from routing. Selected folders keep their unselected contents together. The organizer runs as one undo step and does not remove folders.
+Choose Basic project folders or a DMS aspect-ratio preset, then **Organize project**. Organization changes folders inside AE's Project panel, not the disk folder layout. Selected Project-panel items remain at the root and are excluded from routing. Selected folders keep their unselected contents together.
+
+Organize project removes empty folders after routing, including nested folders and unused organizer categories. Selected folders and their contents remain protected. The result reports how many empty folders were removed. Organization and empty-folder removal run together as one undo step; disk folders are unaffected.
+
+Automated Basic/DMS tests cover nested cleanup, selected-folder protection, nonempty folders, repeat runs, and the single undo group. Native After Effects 26.5 testing verified child-first removal and preservation of selected and nonempty folders using temporary project items.
 
 The maintenance buttons are in this same module:
 
@@ -255,7 +259,7 @@ The Projects render dropdown matches AOM names against installed AE output-modul
 
 ## Troubleshooting and validation
 
-- **Toolbar/project data fails to load:** install 0.1.40, restart After Effects, and verify the topper version. This release includes the Node/CommonJS template-store startup fix.
+- **Toolbar/project data fails to load:** install 0.1.41, restart After Effects, and verify the topper version. This release includes the Node/CommonJS template-store startup fix.
 - **Project list is empty:** clear the search filter, confirm the selected library, then Refresh. Switching libraries does not merge local records.
 - **Cannot save a shared preset:** check folder availability/write access, refresh after a revision conflict, and check for another active writer. Do not remove an active lock.
 - **Render preset unavailable:** load the AOM settings into that AE installation and refresh; matching is by exact name.

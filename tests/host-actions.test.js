@@ -342,12 +342,14 @@ console.log('PASS host cleanup and native collect operations use selected depend
 function OrganizeFolder(name, id, project) { this.name = name; this.id = id; this.project = project; this.selected = false; this.parentFolder = null; }
 Object.defineProperty(OrganizeFolder.prototype, 'numItems', { get() { return this.project._items.filter(item => item.parentFolder === this).length; } });
 OrganizeFolder.prototype.item = function (index) { return this.project._items.filter(item => item.parentFolder === this)[index - 1]; };
+OrganizeFolder.prototype.remove = function () { assert.notEqual(this, this.project.rootFolder, 'Never remove the project root'); assert.equal(this.numItems, 0, 'Only remove truly empty folders'); this.project._items.splice(this.project._items.indexOf(this), 1); this.removed = true; };
 function OrganizeComp(name, id, parent, selected) { this.name = name; this.id = id; this.parentFolder = parent; this.selected = !!selected; this.usedIn = []; this.numLayers = 0; }
 function OrganizeFootage(name, id, parent, still, solid) { this.name = name; this.id = id; this.parentFolder = parent; this.selected = false; this.usedIn = []; this.mainSource = solid ? new OrganizeSolidSource() : { isStill: still }; }
 function OrganizeSolidSource() {}
 const organizeProject = { _items: [], selection: [], items: {} };
 const organizeRoot = new OrganizeFolder('Root', 1, organizeProject); organizeProject.rootFolder = organizeRoot;
-organizeProject.items.addFolder = function (name) { const folder = new OrganizeFolder(name, organizeProject._items.length + 10, organizeProject); folder.parentFolder = organizeRoot; organizeProject._items.push(folder); return folder; };
+let organizeNextFolderId = 2000;
+organizeProject.items.addFolder = function (name) { const folder = new OrganizeFolder(name, organizeNextFolderId++, organizeProject); folder.parentFolder = organizeRoot; organizeProject._items.push(folder); return folder; };
 const oldFolder = new OrganizeFolder('Old', 2, organizeProject); oldFolder.parentFolder = organizeRoot;
 const selectedOrganizeComp = new OrganizeComp('Keep at root', 3, oldFolder, true);
 const mainOrganizeComp = new OrganizeComp('Main', 4, oldFolder, false);
@@ -362,6 +364,8 @@ vm.createContext(organizeContext);
 vm.runInContext(source, organizeContext);
 const organized = JSON.parse(organizeContext.aetoolkitCepOrganizeProject('basic'));
 assert.equal(organized.moved, 4);
+assert.equal(organized.removedFolders, 2, 'Remove the old folder and unused PreComps category');
+assert.equal(oldFolder.removed, true);
 assert.equal(selectedOrganizeComp.parentFolder, organizeRoot);
 assert.equal(mainOrganizeComp.parentFolder.name, 'Comps');
 assert.equal(stillFootage.parentFolder.name, 'Images');
@@ -372,6 +376,29 @@ videoFootage.file = { name: 'Edit.mov', fsName: '/Any Project/Custom Media/Edit.
 organizeContext.aetoolkitCepOrganizeDms(organizeContext.aetoolkitCepOrganizerSnapshot(), '16x9');
 assert.equal(videoFootage.parentFolder.parentFolder.name, '4_FOOTAGE');
 console.log('PASS DMS video routing does not depend on a legacy disk folder');
+const emptyParent = organizeProject.items.addFolder('Empty parent');
+const emptyChild = organizeProject.items.addFolder('Empty child'); emptyChild.parentFolder = emptyParent;
+const emptyGrandchild = organizeProject.items.addFolder('Empty grandchild'); emptyGrandchild.parentFolder = emptyChild;
+const selectedEmpty = organizeProject.items.addFolder('Selected empty'); selectedEmpty.selected = true;
+const selectedGroup = organizeProject.items.addFolder('Selected group'); selectedGroup.selected = true;
+const protectedEmpty = organizeProject.items.addFolder('Protected child'); protectedEmpty.parentFolder = selectedGroup;
+const protectedComp = new OrganizeComp('Protected comp', 1000, selectedGroup, false); organizeProject._items.push(protectedComp);
+const nonEmpty = organizeProject.items.addFolder('Nonempty');
+const unknownItem = {id:1001, name:'Unrouted item', parentFolder:nonEmpty, selected:false}; organizeProject._items.push(unknownItem);
+const undoCalls = [];
+organizeContext.app.beginUndoGroup = name => undoCalls.push(['begin', name]);
+organizeContext.app.endUndoGroup = () => undoCalls.push(['end']);
+const dmsOrganized = JSON.parse(organizeContext.aetoolkitCepOrganizeProject('dms-16x9'));
+for (const folder of [emptyParent, emptyChild, emptyGrandchild]) assert.equal(folder.removed, true, 'Remove nested empty ancestors');
+for (const folder of [selectedEmpty, selectedGroup, protectedEmpty, nonEmpty]) assert.notEqual(folder.removed, true, 'Preserve selected/protected and nonempty folders');
+assert.equal(protectedComp.parentFolder, selectedGroup);
+assert.equal(unknownItem.parentFolder, nonEmpty);
+assert.ok(dmsOrganized.removedFolders >= 3);
+assert.deepEqual(undoCalls, [['begin','AE Toolkit CEP: Organize project'],['end']]);
+assert.equal(JSON.parse(organizeContext.aetoolkitCepOrganizeProject('dms-16x9')).removedFolders, 2, 'Repeat organization removes the newly created unused precomp category and its ratio subfolder');
+assert.equal(organizeContext.aetoolkitCepOrganizeProject('invalid').startsWith('ERROR:'), true);
+assert.equal(organizeRoot.removed, undefined);
+console.log('PASS organizer removes empty folders bottom-up, preserves protected/nonempty folders, and shares one undo group');
 
 function ToolComp(name) { this.name = name; this.frameRate = 24; this.frameDuration = 1 / 24; this.duration = 10; this.time = 2; this.selectedLayers = []; }
 function ToolLayer(name, index, inPoint, outPoint) { this.name = name; this.index = index; this.inPoint = inPoint; this.outPoint = outPoint; this.startTime = inPoint; this.locked = false; this.selected = true; this.threeDLayer = false; this.guideLayer = false; this.opacity = { setValueAtTime(time, value) { this.values = this.values || []; this.values.push([time, value]); } }; }
