@@ -184,6 +184,15 @@
           <label id="rename-replace-field">Replace<input id="rename-replace" placeholder="Replace"></label>
         </div>
         <button id="rename-selected" class="primary">Rename selected items</button>
+        <details class="module-panel project-operation">
+          <summary>Transfer Names</summary>
+          <div class="project-actions" role="group" aria-label="Transfer project item names">
+            <button id="renamer-copy-names" type="button" title="Copy names from the selected items in the Project panel">Copy Names</button>
+            <button id="renamer-apply-names" type="button" title="Apply the copied names to the selected destination items in the Project panel" disabled>Apply Names</button>
+          </div>
+          <label>Suffix<input id="renamer-name-suffix" type="text" placeholder="Optional, e.g. _Checker"></label>
+          <p id="renamer-copied-names" class="help">Names are paired in Project panel order.</p>
+        </details>
       </details>
     </section>
 

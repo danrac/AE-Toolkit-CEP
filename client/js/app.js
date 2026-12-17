@@ -1,6 +1,7 @@
 (function () {
     var store = window.AEToolkitTemplates, cs = new CSInterface(), state = store.defaultState(), selectedTemplateId = state.templates[0].id, selectedCompPresetId = state.compPresets[0].id, templateDraft, compPresetDraft, sourceDiscovery = null;
     var customCheckerPresets = [], checkerLibraryRoot = "", libraryReady = false, compCleanupPlan = null;
+    var copiedProjectItemNames = [];
     var csv = window.AEToolkitFormatCSV, csvImportBusy = false, presetEditorKind = "aspect";
     var sharedBackup = null, backupDataRoot = "", backupSnapshot = null, backupOffline = false, libraryLoadSerial = 0;
     try { checkerLibraryRoot = window.localStorage.getItem("toolbox2.template-library") || ""; } catch (ignoreLibraryPreference) {}
@@ -724,6 +725,32 @@
     byId("rename-selected").onclick = function () { var options = { operation: byId("rename-operation").value, find: byId("rename-find").value, replace: byId("rename-replace").value, start: 1 }; callHost("aetoolkitCepRenameSelectedItems", JSON.stringify(options), function (result) { try { var summary = JSON.parse(result); status("Renamed " + summary.renamed + " item" + (summary.renamed === 1 ? "." : "s.") + "."); } catch (error) { status(result || error.message, true); } }); };
     byId("create-cover").onclick = function () { callHost("aetoolkitCepCreateCover", JSON.stringify(coverOptions()), function (result) { try { var cover = JSON.parse(result); status("Created " + cover.name + "."); } catch (error) { status(result || error.message, true); } }); };
     byId("create-checkers").onclick = function () { var preset = presetFor("checker"), custom = preset && preset.kind === "custom-checker", options = custom ? { libraryRoot: checkerLibraryRoot, packageId: preset.packageId, templateIndex: preset.templateIndex, jobCode: byId("checker-job-code").value } : checkerOptions(); callHost(custom ? "aetoolkitCepCreateCustomCheckers" : "aetoolkitCepCreateCheckers", JSON.stringify(options), function (result) { try { var summary = JSON.parse(result); status("Created " + summary.created + " checker" + (summary.created === 1 ? "." : "s.") + "."); } catch (error) { status(result || error.message, true); } }); };
+    function transferProjectItemNames(copying) {
+        var copyButton = byId("renamer-copy-names"), applyButton = byId("renamer-apply-names");
+        var suffix = copying ? "" : byId("renamer-name-suffix").value;
+        var names = copiedProjectItemNames.map(function (name) { return name + suffix; });
+        copyButton.disabled = applyButton.disabled = true;
+        callHost(copying ? "aetoolkitCepCopyProjectItemNames" : "aetoolkitCepApplyProjectItemNames", copying ? "" : JSON.stringify(names), function (result) {
+            try {
+                var summary = JSON.parse(result);
+                if (copying) {
+                    if (!Array.isArray(summary) || !summary.length) throw new Error("No project item names were copied.");
+                    copiedProjectItemNames = summary;
+                    byId("renamer-copied-names").textContent = summary.length + (summary.length === 1 ? " name copied." : " names copied.") + " Names are paired in Project panel order.";
+                    status("Select the destination items in the Project panel, then click Apply Names.");
+                } else {
+                    var message = "Renamed " + summary.renamed + (summary.renamed === 1 ? " project item." : " project items.");
+                    if (summary.unusedNames) message += " Unused copied names: " + summary.unusedNames + ".";
+                    if (summary.unchangedItems) message += " Extra destination items left unchanged: " + summary.unchangedItems + ".";
+                    status(message);
+                }
+            } catch (error) { status(result && result.indexOf("ERROR:") === 0 ? result : error.message, true); }
+            copyButton.disabled = false;
+            applyButton.disabled = !copiedProjectItemNames.length;
+        });
+    }
+    byId("renamer-copy-names").onclick = function () { transferProjectItemNames(true); };
+    byId("renamer-apply-names").onclick = function () { transferProjectItemNames(false); };
     byId("consolidate-footage").onclick = function () { callHost("aetoolkitCepConsolidateFootage", "", function (result) { try { JSON.parse(result); status("Consolidated footage."); } catch (error) { status(result || error.message, true); } }); };
     byId("remove-unused").onclick = function () { callHost("aetoolkitCepRemoveUnusedFootage", "", function (result) { try { JSON.parse(result); status("Removed unused footage."); } catch (error) { status(result || error.message, true); } }); };
     byId("reduce-project").onclick = function () { callHost("aetoolkitCepReduceProject", "", function (result) { try { var summary = JSON.parse(result); status("Reduced project to " + summary.kept + " selected item" + (summary.kept === 1 ? "." : "s.") + "."); } catch (error) { status(result || error.message, true); } }); };

@@ -1327,6 +1327,38 @@ function aetoolkitCepRenameSelectedItems(jsonText) {
         return AEToolkitJSON.stringify({ renamed: selected.length });
     } catch (error) { return "ERROR: " + error.toString(); }
 }
+function aetoolkitCepCopyProjectItemNames() {
+    try {
+        var selected = app.project.selection, names = [], i;
+        if (!selected.length) throw new Error("Select the source items in the Project panel first.");
+        for (i = 0; i < selected.length; i++) names.push(selected[i].name);
+        return AEToolkitJSON.stringify(names);
+    } catch (error) { return "ERROR: " + error.toString(); }
+}
+function aetoolkitCepApplyProjectItemNames(jsonText) {
+    try {
+        var names = AEToolkitJSON.parse(jsonText), selected = app.project.selection, original = [], i, j, count, restored = true;
+        if (!(names instanceof Array) || !names.length) throw new Error("Copy names first.");
+        if (!selected.length) throw new Error("Select destination items in the Project panel first.");
+        count = Math.min(names.length, selected.length);
+        for (i = 0; i < count; i++) {
+            if (typeof names[i] !== "string" || !names[i].length) throw new Error("The copied list contains an invalid item name.");
+            original.push(selected[i].name);
+        }
+        // Use the captured selection: renaming can change the Project panel's sort order.
+        app.beginUndoGroup("AE Toolkit CEP: Apply project item names");
+        try {
+            for (i = 0; i < count; i++) selected[i].name = names[i];
+        } catch (renameError) {
+            for (j = i; j >= 0; j--) {
+                try { if (selected[j].name !== original[j]) selected[j].name = original[j]; }
+                catch (restoreError) { restored = false; }
+            }
+            throw new Error("Could not apply names: " + renameError.toString() + (restored ? " Original names were restored." : " Use Undo to restore the original names."));
+        } finally { app.endUndoGroup(); }
+        return AEToolkitJSON.stringify({ renamed: count, unusedNames: names.length - count, unchangedItems: selected.length - count });
+    } catch (error) { return "ERROR: " + error.toString(); }
+}
 function aetoolkitCepConformSelectedSolids() {
     try {
         var comp = app.project.activeItem, conformed = 0, layers, i, layer;

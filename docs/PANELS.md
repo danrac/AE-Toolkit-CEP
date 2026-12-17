@@ -1,6 +1,6 @@
 # Toolbox 2 panel guide
 
-For **0.1.41**. [Home and installation](../README.md) · [Client formats and CSV guide](CLIENT-FORMATS.md)
+For **0.1.42**. [Home and installation](../README.md) · [Client formats and CSV guide](CLIENT-FORMATS.md)
 
 The client-format screenshots were refreshed for 0.1.39 using the bundled-assets Example Studio CSV. Other sections retain earlier 0.1.33 browser layout previews where noted. Preview saves are simulated; native actions require AE. Scroll inside the panel to reach modules below the visible area.
 
@@ -169,6 +169,8 @@ Copies selected file-based footage into the current project's Assets location wi
 
 Renamer is the final panel in Cleanup / Collect. Apply Find and replace, Add prefix, Add suffix, Append sequence, or Remove text to selected project items. Search text is literal: characters such as `[` and `.` are not regular-expression commands.
 
+At the bottom of Renamer, expand **Transfer Names** for **Copy Names**, **Apply Names**, and the optional **Suffix**. Select the source items in the Project panel and click **Copy Names**. Select the destination items and click **Apply Names**. Both lists pair top to bottom in the order shown in the Project panel when you click each button. Toolbox applies as many names as will fit and leaves extra destination items unchanged. Enter an optional suffix such as `_Checker` to append it exactly as typed to every applied name. Leave the field blank to apply the copied names as-is. The copied list stays available until you copy another list or reload the panel, and each apply can be undone in one step.
+
 ## Tools
 
 ![Timing, animation, layer, transform, and text tools](images/tools.png)
@@ -259,7 +261,7 @@ The Projects render dropdown matches AOM names against installed AE output-modul
 
 ## Troubleshooting and validation
 
-- **Toolbar/project data fails to load:** install 0.1.41, restart After Effects, and verify the topper version. This release includes the Node/CommonJS template-store startup fix.
+- **Toolbar/project data fails to load:** install 0.1.42, restart After Effects, and verify the topper version. This release includes the Node/CommonJS template-store startup fix.
 - **Project list is empty:** clear the search filter, confirm the selected library, then Refresh. Switching libraries does not merge local records.
 - **Cannot save a shared preset:** check folder availability/write access, refresh after a revision conflict, and check for another active writer. Do not remove an active lock.
 - **Render preset unavailable:** load the AOM settings into that AE installation and refresh; matching is by exact name.

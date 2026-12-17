@@ -249,6 +249,36 @@ assert.equal(editContext.aetoolkitCepRenameSelectedItems(JSON.stringify({ operat
 assert.equal(editContext.app.project.selection[0].name, 'A[New].mov_08');
 console.log('PASS host comp creation, safe comp editing, and literal item renaming');
 
+const nameSources = [new ProjectItem('Z [é].mov'), new ProjectItem('A "quoted"')];
+editContext.app.project.selection = nameSources;
+const copiedNames = editContext.aetoolkitCepCopyProjectItemNames();
+assert.deepEqual(JSON.parse(copiedNames), ['Z [é].mov', 'A "quoted"']);
+const nameTargets = [new ProjectItem('Target A'), new ProjectItem('Target B')];
+const renameUndo = [];
+editContext.app.beginUndoGroup = name => renameUndo.push(name);
+editContext.app.endUndoGroup = () => renameUndo.push('end');
+editContext.app.project.selection = [nameTargets[0]];
+assert.deepEqual(JSON.parse(editContext.aetoolkitCepApplyProjectItemNames(copiedNames)), {renamed:1, unusedNames:1, unchangedItems:0});
+assert.equal(nameTargets[0].name, nameSources[0].name);
+assert.equal(nameTargets[1].name, 'Target B');
+const extraTarget = new ProjectItem('Target C');
+editContext.app.project.selection = nameTargets.concat(extraTarget);
+assert.deepEqual(JSON.parse(editContext.aetoolkitCepApplyProjectItemNames(copiedNames)), {renamed:2, unusedNames:0, unchangedItems:1});
+assert.equal(extraTarget.name, 'Target C');
+renameUndo.length = 0;
+editContext.app.project.selection = nameTargets;
+assert.equal(JSON.parse(editContext.aetoolkitCepApplyProjectItemNames(copiedNames)).renamed, 2);
+assert.deepEqual(nameTargets.map(item => item.name), JSON.parse(copiedNames));
+assert.deepEqual(nameSources.map(item => item.name), JSON.parse(copiedNames));
+assert.deepEqual(renameUndo, ['AE Toolkit CEP: Apply project item names', 'end']);
+const restorable = new ProjectItem('Restorable');
+editContext.app.project.selection = [restorable, {get name() { return 'Read only'; }, set name(value) { throw new Error('Read only'); }}];
+assert.match(editContext.aetoolkitCepApplyProjectItemNames(copiedNames), /^ERROR:.*Original names were restored/);
+assert.equal(restorable.name, 'Restorable');
+editContext.app.project.selection = [];
+assert.match(editContext.aetoolkitCepCopyProjectItemNames(), /^ERROR:/);
+console.log('PASS copy/apply project item names preserves selection order, handles unequal counts, and restores names after a failed rename');
+
 function SolidSource() {}
 function AVLayer() { this.nullLayer = false; this.source = { width: 100, height: 100, mainSource: new SolidSource() }; }
 const solidLayer = new AVLayer(), conformComp = new EditComp('Active');
