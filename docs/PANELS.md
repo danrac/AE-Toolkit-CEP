@@ -1,6 +1,6 @@
 # Toolbox 2 panel guide
 
-For **0.1.42**. [Home and installation](../README.md) · [Client formats and CSV guide](CLIENT-FORMATS.md)
+For **0.1.43**. [Home and installation](../README.md) · [Client formats and CSV guide](CLIENT-FORMATS.md)
 
 The client-format screenshots were refreshed for 0.1.39 using the bundled-assets Example Studio CSV. Other sections retain earlier 0.1.33 browser layout previews where noted. Preview saves are simulated; native actions require AE. Scroll inside the panel to reach modules below the visible area.
 
@@ -173,6 +173,16 @@ At the bottom of Renamer, expand **Transfer Names** for **Copy Names**, **Apply 
 
 ## Tools
 
+### True Comp Duplicator
+
+Solid and adjustment layers always come with the copied comp. Enable **Copy Solid Sources** to give both kinds of layers independent solid sources. Each source is copied once per batch. With the option off, those layers keep their original sources. Adjustment layers without a solid source are unaffected.
+
+Expand **Options → Rename** and choose None, Find and Replace, Add Prefix, or Add Suffix. Toolbox remembers the operation, field values, and open or closed layout. **Increment trailing version number** works separately, after the rename operation. Names that do not change get the usual Copy suffix. Existing names are never overwritten.
+
+Select one or more compositions in the Project panel and choose **Duplicate Selected Comps**. Each nested comp is copied once per batch; duplicated layers point to those copies while footage stays shared. The copies keep their layer structure and use unique names. The batch is one Undo step.
+
+Enable the prefix filter to copy only nested branches whose comps start with lowercase `p_` or `pre_`. Selected top-level comps are always copied. Skipped branches stay linked to their original comps. **Copy expressions** starts enabled and remembers your last choice on this workstation. Turn it off to remove expressions from the copies. When enabled, literal comp-name expression references to uniquely named copied comps are updated; external references remain shared, and dynamic or ambiguous calls are reported for review.
+
 ![Timing, animation, layer, transform, and text tools](images/tools.png)
 
 Hover icons to see the action names. Layer actions use the active comp and its selection; composition actions use selected comps where indicated. Tooltips are rendered by the panel so they remain available in the CEP host.
@@ -261,7 +271,7 @@ The Projects render dropdown matches AOM names against installed AE output-modul
 
 ## Troubleshooting and validation
 
-- **Toolbar/project data fails to load:** install 0.1.42, restart After Effects, and verify the topper version. This release includes the Node/CommonJS template-store startup fix.
+- **Toolbar/project data fails to load:** install 0.1.43, restart After Effects, and verify the topper version. This release includes the Node/CommonJS template-store startup fix.
 - **Project list is empty:** clear the search filter, confirm the selected library, then Refresh. Switching libraries does not merge local records.
 - **Cannot save a shared preset:** check folder availability/write access, refresh after a revision conflict, and check for another active writer. Do not remove an active lock.
 - **Render preset unavailable:** load the AOM settings into that AE installation and refresh; matching is by exact name.

@@ -723,6 +723,54 @@
     byId("rename-operation").onchange = renderRenameFields;
     renderRenameFields();
     byId("rename-selected").onclick = function () { var options = { operation: byId("rename-operation").value, find: byId("rename-find").value, replace: byId("rename-replace").value, start: 1 }; callHost("aetoolkitCepRenameSelectedItems", JSON.stringify(options), function (result) { try { var summary = JSON.parse(result); status("Renamed " + summary.renamed + " item" + (summary.renamed === 1 ? "." : "s.") + "."); } catch (error) { status(result || error.message, true); } }); };
+    function updateDuplicateNameFields() {
+        var operation = byId("duplicate-comp-rename-operation").value;
+        byId("duplicate-comp-rename-fields").hidden = operation === "none";
+        byId("duplicate-comp-search").disabled = operation === "none";
+        byId("duplicate-comp-search-label").textContent = operation === "prefix" ? "Prefix" : operation === "suffix" ? "Suffix" : "Find";
+        byId("duplicate-comp-replacement-field").hidden = operation !== "replace";
+        byId("duplicate-comp-replacement").disabled = operation !== "replace";
+    }
+    ["prefix-filter", "bump-version", "copy-expressions", "copy-solid-sources", "rename-operation", "search", "replacement"].forEach(function (option) {
+        var input = byId("duplicate-comp-" + option), checkbox = input.type === "checkbox", key = "toolbox2.duplicate-" + option;
+        try {
+            var saved = window.localStorage.getItem(key);
+            if (option === "copy-solid-sources" && window.localStorage.getItem("toolbox2.duplicate-copy-adjustment-sources") === "true") {
+                if (saved !== "true") window.localStorage.setItem(key, "true");
+                window.localStorage.removeItem("toolbox2.duplicate-copy-adjustment-sources");
+                saved = "true";
+            }
+            if (saved === null && option === "rename-operation" && window.localStorage.getItem("toolbox2.duplicate-replace-names") === "true") saved = "replace";
+            if (saved !== null) {
+                if (checkbox) input.checked = saved === "true";
+                else input.value = saved;
+            }
+        } catch (ignoreDuplicatePreference) {}
+        input.addEventListener(checkbox || option === "rename-operation" ? "change" : "input", function () {
+            try { window.localStorage.setItem(key, checkbox ? String(input.checked) : input.value); } catch (ignoreDuplicatePreference) {}
+            if (option === "rename-operation") updateDuplicateNameFields();
+        });
+    });
+    updateDuplicateNameFields();
+    byId("duplicate-comp-tree").onclick = function () {
+        var button = this;
+        button.disabled = true;
+        callHost("aetoolkitCepDuplicateCompTree", JSON.stringify({
+            onlyPrefixed: byId("duplicate-comp-prefix-filter").checked,
+            renameOperation: byId("duplicate-comp-rename-operation").value,
+            search: byId("duplicate-comp-search").value,
+            replacement: byId("duplicate-comp-replacement").value,
+            bumpVersion: byId("duplicate-comp-bump-version").checked,
+            copyExpressions: byId("duplicate-comp-copy-expressions").checked,
+            copySolidSources: byId("duplicate-comp-copy-solid-sources").checked
+        }), function (result) {
+            button.disabled = false;
+            try {
+                var summary = JSON.parse(result);
+                status("Duplicated " + summary.comps + " comp(s) and " + summary.solids + " solid source(s). Updated " + summary.references + " expression reference(s)." + (summary.review ? " Review " + summary.review + " dynamic or ambiguous comp reference(s)." : ""), !!summary.review);
+            } catch (error) { status(result || error.message, true); }
+        });
+    };
     byId("create-cover").onclick = function () { callHost("aetoolkitCepCreateCover", JSON.stringify(coverOptions()), function (result) { try { var cover = JSON.parse(result); status("Created " + cover.name + "."); } catch (error) { status(result || error.message, true); } }); };
     byId("create-checkers").onclick = function () { var preset = presetFor("checker"), custom = preset && preset.kind === "custom-checker", options = custom ? { libraryRoot: checkerLibraryRoot, packageId: preset.packageId, templateIndex: preset.templateIndex, jobCode: byId("checker-job-code").value } : checkerOptions(); callHost(custom ? "aetoolkitCepCreateCustomCheckers" : "aetoolkitCepCreateCheckers", JSON.stringify(options), function (result) { try { var summary = JSON.parse(result); status("Created " + summary.created + " checker" + (summary.created === 1 ? "." : "s.") + "."); } catch (error) { status(result || error.message, true); } }); };
     function transferProjectItemNames(copying) {

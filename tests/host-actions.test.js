@@ -706,3 +706,52 @@ assert.throws(()=>context.aetoolkitCepRelativeTemplateFolder('/Jobs/A','/Jobs/An
 assert.throws(()=>context.aetoolkitCepRelativeTemplateFolder('/Jobs/A','/Jobs/A'));
 assert.throws(()=>context.aetoolkitCepRelativeTemplateFolder('/Jobs/A','/Jobs/A/../Outside'));
 console.log('PASS browsed template paths stay relative and inside the project root');
+
+function checkCompTree(filter, rename = false, copyExpressions = true) {
+    const items = [];
+    class Layer {
+        constructor(source, expression) {
+            this.source = source; this.name = 'Layer'; this.locked = true;
+            this.prop = {canSetExpression:true, expression, expressionEnabled:false};
+            this.numProperties = 1;
+        }
+        property() { return this.prop; }
+        replaceSource(source) { assert.ok(source); assert.equal(this.locked, false); this.source = source; }
+    }
+    class Comp {
+        constructor(name, layers = []) { this.name = name; this.id = items.length + 1; this.layers = layers; items.push(this); }
+        get numLayers() { return this.layers.length; }
+        layer(i) { return this.layers[i - 1]; }
+        duplicate() { return new Comp(this.name, this.layers.map(l => new Layer(l.source, l.prop.expression))); }
+    }
+    const leaf = new Comp('pre_Leaf'), mid = new Comp('p_Mid', [new Layer(leaf, '')]);
+    const skipped = new Comp('Other', [new Layer(leaf, '')]);
+    const expr = 'comp("pre_Leaf").width + comp("Other").height + comp(dynamic).width // comp("pre_Leaf")';
+    const root = new Comp(rename ? 'Main_v01' : 'Main', [new Layer(mid, expr), new Layer(mid, ''), new Layer(skipped, '')]);
+    new Comp('Main Copy');
+    const project = {selection:[root], get numItems() { return items.length; }, item(i) { return items[i-1]; }};
+    const ctx = vm.createContext({CompItem:Comp, AVLayer:Layer, app:{project, beginUndoGroup(){}, endUndoGroup(){}}});
+    vm.runInContext(source, ctx);
+    const summary = JSON.parse(ctx.aetoolkitCepDuplicateCompTree(JSON.stringify({onlyPrefixed:filter, renameOperation:rename ? "replace" : "none", search:'Main', replacement:'Spot', bumpVersion:rename, copyExpressions})));
+    const copy = items.find(c => c.name === (rename ? 'Spot_v02' : 'Main Copy 2'));
+    assert.equal(summary.comps, filter ? 3 : 4);
+    assert.equal(summary.review, copyExpressions ? 1 : 0);
+    assert.equal(copy.layer(1).source, copy.layer(2).source);
+    assert.notEqual(copy.layer(1).source, mid);
+    assert.equal(copy.layer(1).source.layer(1).source.name, 'pre_Leaf Copy');
+    assert.equal(copy.layer(3).source === skipped, filter);
+    assert.equal(copy.layer(1).locked, true);
+    assert.equal(copy.layer(1).prop.expression, copyExpressions ? expr.replace('comp("pre_Leaf")', 'comp("pre_Leaf Copy")').replace('comp("Other")', filter ? 'comp("Other")' : 'comp("Other Copy")') : '');
+    assert.equal(copy.layer(1).prop.expressionEnabled, false);
+    assert.equal(root.layer(1).source, mid);
+    assert.equal(root.layer(1).prop.expression, expr);
+}
+checkCompTree(false);
+checkCompTree(true);
+checkCompTree(true, true);
+checkCompTree(false, false, false);
+console.log('PASS true comp duplication preserves shared nested copies, filters prefixes, and remaps literal expressions');
+
+assert.equal(context.aetoolkitCepDuplicateCompName("Spot", {renameOperation:"prefix",search:"ALT_"}), "ALT_Spot");
+assert.equal(context.aetoolkitCepDuplicateCompName("Spot", {renameOperation:"suffix",search:"_Alt"}), "Spot_Alt");
+assert.equal(context.aetoolkitCepDuplicateCompName("Spot", {renameOperation:"none",search:"Ignored"}), "Spot Copy");

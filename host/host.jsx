@@ -1327,6 +1327,122 @@ function aetoolkitCepRenameSelectedItems(jsonText) {
         return AEToolkitJSON.stringify({ renamed: selected.length });
     } catch (error) { return "ERROR: " + error.toString(); }
 }
+// Rewrite direct literal comp calls only. Leave dynamic and external references alone.
+function aetoolkitCepDuplicateExpression(text, names, report) {
+    return text.replace(/\/\/[^\r\n]*|\/\*[\s\S]*?\*\/|"(?:\\[\s\S]|[^"\\])*"|'(?:\\[\s\S]|[^'\\])*'|`(?:\\[\s\S]|[^`\\])*`|([A-Za-z_$][\w$]*)(?:\s*\(\s*(?:(["'])([^"'\\\r\n]*)\2\s*\))?)?/g,
+        function (token, word, quote, name, offset) {
+            if (word !== "comp" || !/\(/.test(token) || /\.\s*$/.test(text.substring(0, offset))) return token;
+            if (!quote) { report.review++; return token; }
+            var entry = names["$" + name];
+            if (entry === false) { report.review++; return token; }
+            if (!entry) return token;
+            report.references++;
+            return token.substring(0, token.indexOf(quote)) + AEToolkitJSON.stringify(entry.name) + ")";
+        });
+}
+function aetoolkitCepDuplicateExpressions(group, names, report, copyExpressions) {
+    for (var i = 1; i <= group.numProperties; i++) {
+        var property = group.property(i);
+        if (!property) continue;
+        if (property.numProperties) aetoolkitCepDuplicateExpressions(property, names, report, copyExpressions);
+        if (property.canSetExpression && property.expression) {
+            if (!copyExpressions) { property.expression = ""; continue; }
+            var original = property.expression, enabled = property.expressionEnabled;
+            var next = aetoolkitCepDuplicateExpression(original, names, report);
+            if (next !== original) {
+                property.expression = next;
+                property.expressionEnabled = enabled;
+            }
+        }
+    }
+}
+function aetoolkitCepDuplicateCompName(original, options) {
+    var name = original;
+    if (options.renameOperation === "replace") name = aetoolkitCepReplaceLiteral(name, options.search, options.replacement);
+    else if (options.renameOperation === "prefix") name = options.search + name;
+    else if (options.renameOperation === "suffix") name = name + options.search;
+    if (options.bumpVersion) name = name.replace(/([0-9]+)$/, function (digits) {
+        var carry = 1, result = "", i, value;
+        for (i = digits.length - 1; i >= 0; i--) {
+            value = Number(digits.charAt(i)) + carry;
+            carry = value === 10 ? 1 : 0;
+            result = String(value % 10) + result;
+        }
+        return (carry ? "1" : "") + result;
+    });
+    return name !== original && /\S/.test(name) ? name : original + " Copy";
+}
+function aetoolkitCepDuplicateCompTree(jsonText) {
+    try {
+        var options = jsonText ? AEToolkitJSON.parse(jsonText) : {};
+        if (/^(replace|prefix|suffix)$/.test(options.renameOperation) && !options.search) throw new Error("Enter text for the selected rename operation before duplicating.");
+        var roots = [], selection = app.project.selection, originals = [], copies = [], solidCopies = {}, createdSolids = [], byId = {}, names = {}, counts = {}, used = {}, rootIds = {}, report = {comps:0, solids:0, references:0, review:0}, i, j, item;
+        for (i = 0; i < selection.length; i++) if (selection[i] instanceof CompItem) roots.push(selection[i]);
+        if (!roots.length) throw new Error("Select one or more compositions in the Project panel.");
+        function collect(comp) {
+            if (byId["$" + comp.id] !== undefined) return;
+            byId["$" + comp.id] = originals.length; originals.push(comp);
+            for (var n = 1; n <= comp.numLayers; n++) {
+                var layer = comp.layer(n);
+                if (layer instanceof AVLayer && layer.source instanceof CompItem && (!options.onlyPrefixed || rootIds["$" + layer.source.id] || /^(p_|pre_)/.test(layer.source.name))) collect(layer.source);
+            }
+        }
+        for (i = 1; i <= app.project.numItems; i++) {
+            item = app.project.item(i);
+            if (item instanceof CompItem) {
+                var key = "$" + item.name;
+                used[key] = true; counts[key] = (counts[key] || 0) + 1;
+            }
+        }
+        for (i = 0; i < roots.length; i++) rootIds["$" + roots[i].id] = true;
+        for (i = 0; i < roots.length; i++) collect(roots[i]);
+        app.beginUndoGroup("AE Toolkit CEP: True Comp Duplicator");
+        try {
+            for (i = 0; i < originals.length; i++) {
+                var original = originals[i], base = aetoolkitCepDuplicateCompName(original.name, options), name = base, number = 2;
+                while (used["$" + name]) name = base + " " + number++;
+                var duplicate = original.duplicate(); copies.push(duplicate);
+                duplicate.name = name; used["$" + duplicate.name] = true;
+                names["$" + original.name] = counts["$" + original.name] === 1 ? duplicate : false;
+            }
+            for (i = 0; i < copies.length; i++) {
+                for (j = 1; j <= copies[i].numLayers; j++) {
+                    var layer = copies[i].layer(j), locked = layer.locked, layerName = layer.name;
+                    layer.locked = false;
+                    try {
+                        if (layer instanceof AVLayer && layer.source instanceof CompItem && byId["$" + layer.source.id] !== undefined) {
+                            layer.replaceSource(copies[byId["$" + layer.source.id]], false);
+                            if (layer.name !== layerName) layer.name = layerName;
+                        }
+                        else if (layer instanceof AVLayer && !layer.nullLayer && layer.source &&
+                            options.copySolidSources &&
+                            layer.source instanceof FootageItem && aetoolkitCepIsSolid(layer.source)) {
+                            var solid = layer.source, solidKey = "$" + solid.id, solidCopy = solidCopies[solidKey];
+                            if (!solidCopy) {
+                                var temporary = copies[i].layers.addSolid(solid.mainSource.color, solid.name + " Copy", solid.width, solid.height, solid.pixelAspect, copies[i].duration);
+                                solidCopy = temporary.source;
+                                createdSolids.push(solidCopy);
+                                temporary.remove();
+                                solidCopy.parentFolder = solid.parentFolder;
+                                solidCopies[solidKey] = solidCopy;
+                                report.solids++;
+                            }
+                            layer.replaceSource(solidCopy, false);
+                            if (layer.name !== layerName) layer.name = layerName;
+                        }
+                        aetoolkitCepDuplicateExpressions(layer, names, report, options.copyExpressions !== false);
+                    } finally { layer.locked = locked; }
+                }
+            }
+            report.comps = copies.length;
+        } catch (copyError) {
+            for (i = copies.length - 1; i >= 0; i--) try { copies[i].remove(); } catch (removeError) {}
+            for (i = createdSolids.length - 1; i >= 0; i--) try { createdSolids[i].remove(); } catch (removeSolidError) {}
+            throw copyError;
+        } finally { app.endUndoGroup(); }
+        return AEToolkitJSON.stringify(report);
+    } catch (error) { return "ERROR: " + error.toString(); }
+}
 function aetoolkitCepCopyProjectItemNames() {
     try {
         var selected = app.project.selection, names = [], i;

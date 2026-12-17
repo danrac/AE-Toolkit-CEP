@@ -197,6 +197,31 @@
     </section>
 
     <section id="tools" class="view">
+      <details class="card module-panel" data-panel="true-comp-duplicator">
+        <summary>True Comp Duplicator</summary>
+        <p class="help">Select comps in the Project panel to copy them and their nested precomps.</p>
+        <details class="module-panel project-operation" data-panel="duplicate-comp-options">
+          <summary>Options</summary>
+          <label class="inline-toggle"><input id="duplicate-comp-prefix-filter" type="checkbox"> Only copy nested comps starting with p_ or pre_</label>
+          <label class="inline-toggle"><input id="duplicate-comp-bump-version" type="checkbox"> Increment trailing version number</label>
+          <label class="inline-toggle"><input id="duplicate-comp-copy-expressions" type="checkbox" checked> Copy expressions</label>
+          <label class="inline-toggle"><input id="duplicate-comp-copy-solid-sources" type="checkbox"> Copy Solid Sources</label>
+          <details class="module-panel project-operation" data-panel="duplicate-comp-find-replace">
+            <summary>Rename</summary>
+            <label>Operation<select id="duplicate-comp-rename-operation">
+              <option value="none">None</option>
+              <option value="replace">Find and Replace</option>
+              <option value="prefix">Add Prefix</option>
+              <option value="suffix">Add Suffix</option>
+            </select></label>
+            <div id="duplicate-comp-rename-fields" class="field-grid" hidden>
+              <label><span id="duplicate-comp-search-label">Find</span><input id="duplicate-comp-search" type="text" disabled></label>
+              <label id="duplicate-comp-replacement-field">Replace with<input id="duplicate-comp-replacement" type="text" disabled></label>
+            </div>
+          </details>
+        </details>
+        <button id="duplicate-comp-tree" type="button" class="primary">Duplicate Selected Comps</button>
+      </details>
       <details class="card module-panel" data-panel="composition-timing" open>
         <summary>Composition Timing</summary>
 
