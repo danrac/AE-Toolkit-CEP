@@ -1641,7 +1641,7 @@ function aetoolkitCepLocalizeSelectedAssets(assetsPath) {
     return AEToolkitJSON.stringify({ localized: localized, errors: errors });
 }
 function aetoolkitCepOrganizerSnapshot() {
-    var project = app.project, root = project.rootFolder, snapshot = { items: [], folders: [], protectedIds: {}, selected: [] }, i, item, ancestor;
+    var project = app.project, root = project.rootFolder, snapshot = { items: [], folders: [], protectedIds: {}, presetFolderIds: {}, selected: [] }, i, item, ancestor;
     for (i = 1; i <= project.numItems; i++) {
         item = project.item(i);
         if (item instanceof FolderItem) snapshot.folders.push(item); else snapshot.items.push(item);
@@ -1666,11 +1666,12 @@ function aetoolkitCepOrganizerFolder(snapshot, name, parent) {
     parent = parent || app.project.rootFolder;
     for (i = 1; i <= parent.numItems; i++) {
         item = parent.item(i);
-        if (item instanceof FolderItem && item.name === name && !snapshot.protectedIds[item.id]) return item;
+        if (item instanceof FolderItem && item.name === name && !snapshot.protectedIds[item.id]) { snapshot.presetFolderIds[item.id] = true; return item; }
     }
     item = app.project.items.addFolder(name);
     item.parentFolder = parent;
     snapshot.folders.push(item);
+    snapshot.presetFolderIds[item.id] = true;
     return item;
 }
 function aetoolkitCepOrganizerExtension(item) {
@@ -1680,7 +1681,14 @@ function aetoolkitCepOrganizerExtension(item) {
     return dot < 0 ? "" : name.substring(dot + 1).toLowerCase();
 }
 function aetoolkitCepIsSolid(item) {
-    try { return item.mainSource instanceof SolidSource; } catch (error) { return false; }
+    try {
+        var source = item.mainSource, color;
+        if (typeof SolidSource !== "undefined" && source instanceof SolidSource) return true;
+        // Some host objects do not pass instanceof; only generated solid sources expose an RGB color.
+        if (!source || item.file || source.isStill !== true) return false;
+        color = source.color;
+        return !!color && color.length === 3 && typeof color[0] === "number" && typeof color[1] === "number" && typeof color[2] === "number";
+    } catch (error) { return false; }
 }
 function aetoolkitCepIsStill(item) {
     try { return !!item.mainSource.isStill; } catch (error) { return false; }
@@ -1725,7 +1733,7 @@ function aetoolkitCepRemoveEmptyOrganizerFolders(snapshot) {
     var root = app.project.rootFolder, folders = [], removed = 0, i, folder, ancestor, depth;
     for (i = 0; i < snapshot.folders.length; i++) {
         folder = snapshot.folders[i];
-        if (folder === root || snapshot.protectedIds[folder.id]) continue;
+        if (folder === root || snapshot.protectedIds[folder.id] || (snapshot.presetFolderIds && snapshot.presetFolderIds[folder.id])) continue;
         depth = 0; ancestor = folder.parentFolder;
         while (ancestor && ancestor !== root) { depth++; ancestor = ancestor.parentFolder; }
         folders.push({ folder: folder, depth: depth });

@@ -2,7 +2,7 @@
 
 Toolbox 2 is a dockable After Effects CEP extension for project navigation, composition creation, sourcing, checkers, cleanup, and reusable production presets. It is separate from the original ScriptUI Toolbox.
 
-**Documented version: 0.1.43.** [Download the signed ZXP](https://github.com/danrac/AE-Toolkit-CEP/releases/tag/v0.1.43) · [Release history](https://github.com/danrac/AE-Toolkit-CEP/releases) · [Latest release notes](RELEASE-0.1.43.md)
+**Documented version: 0.1.44.** [Download the signed ZXP](https://github.com/danrac/AE-Toolkit-CEP/releases/tag/v0.1.44) · [Release history](https://github.com/danrac/AE-Toolkit-CEP/releases) · [Latest release notes](RELEASE-0.1.44.md)
 
 ## User guide
 
@@ -43,7 +43,7 @@ Drag the toolbar grip to any edge, or focus it and use the arrow keys. Click mod
 
 - True Comp Duplicator copies selected comps and their nested precomps under Tools, with optional renaming, version increments, and solid-source copies.
 
-- Organize project removes empty folders after routing, including nested empty parents and unused organizer categories. Selected folders remain protected, the result reports the removal count, and cleanup shares the organizer's undo step.
+- Organize project removes empty folders after routing, including nested empty parents outside the active preset. Selected folders remain protected, the result reports the removal count, and cleanup shares the organizer's undo step.
 - Project selection, search, Refresh/Remove, folder Reveal/Import, and file-opening controls are consolidated in Current project.
 - Add new project lives in Templates. Create project presets starts with **New**; the editor opens only when needed.
 - Shared resources covers projects, project presets, naming presets, aspect ratio presets, and custom checker packages.
@@ -84,7 +84,7 @@ Before releasing host changes, run `tests/after-effects-load-check.jsx` through 
 
 Published GitHub releases trigger the workflow that signs and attaches `AE-Toolkit-CEP-v<version>.zxp`. Configure repository secrets `ZXP_CERT_BASE64` and `ZXP_CERT_PASSWORD`; optionally set `ZXP_TSA_URL`. For local signing, set `ZXPSIGNCMD_PATH`, `ZXP_CERT_PATH`, and `ZXP_CERT_PASSWORD`, then run `npm run package:zxp`. Never commit signing material.
 
-Use a distinct package version for each distributed build so installers can distinguish updates. The current release tag is `v0.1.43`. The panel badge and cache identifiers are generated from `package.json` during staging.
+Use a distinct package version for each distributed build so installers can distinguish updates. The current release tag is `v0.1.44`. The panel badge and cache identifiers are generated from `package.json` during staging.
 
 ## License and credit
 

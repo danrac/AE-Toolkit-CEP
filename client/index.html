@@ -27,6 +27,10 @@
 
     <div class="module-content" role="region" aria-labelledby="section-title">
     <h1 id="section-title" class="section-title">Projects</h1>
+    <div id="host-progress" class="host-progress" hidden>
+      <span id="host-progress-label" role="status"></span>
+      <progress aria-labelledby="host-progress-label"></progress>
+    </div>
     <div class="module-scroll">
     <section id="projects" class="view active">
       <details class="card connected-projects module-panel" data-panel="connected-projects">
@@ -106,6 +110,31 @@
         <label>Name<input id="modify-name-base" placeholder="Campaign_Main"></label>
         <button id="modify-comps" class="primary">Modify composition</button>
       </details>
+      <details class="card module-panel" data-panel="rename-selected-project-items" open>
+        <summary>Renamer</summary>
+
+        <div class="field-grid rename-fields">
+          <label class="rename-operation">Operation<select id="rename-operation">
+            <option value="replace">Find and replace</option>
+            <option value="prefix">Add prefix</option>
+            <option value="suffix">Add suffix</option>
+            <option value="number">Append sequence</option>
+            <option value="remove">Remove text</option>
+          </select></label>
+          <label id="rename-find-field"><span id="rename-find-label">Search</span><input id="rename-find" placeholder="Search"></label>
+          <label id="rename-replace-field">Replace<input id="rename-replace" placeholder="Replace"></label>
+        </div>
+        <button id="rename-selected" class="primary">Rename selected items</button>
+        <details class="module-panel project-operation">
+          <summary>Transfer Names</summary>
+          <div class="project-actions" role="group" aria-label="Transfer project item names">
+            <button id="renamer-copy-names" type="button" title="Copy names from the selected items in the Project panel">Copy Names</button>
+            <button id="renamer-apply-names" type="button" title="Apply the copied names to the selected destination items in the Project panel" disabled>Apply Names</button>
+          </div>
+          <label>Suffix<input id="renamer-name-suffix" type="text" placeholder="Optional, e.g. _Checker"></label>
+          <p id="renamer-copied-names" class="help">Names are paired in Project panel order.</p>
+        </details>
+      </details>
     </section>
 
     <section id="covers-checkers" class="view">
@@ -168,31 +197,6 @@
         <summary>Collect Project</summary>
 
         <button id="collect-project" class="primary" title="Collect the project and its source files">Collect</button>
-      </details>
-      <details class="card module-panel" data-panel="rename-selected-project-items" open>
-        <summary>Renamer</summary>
-
-        <div class="field-grid rename-fields">
-          <label class="rename-operation">Operation<select id="rename-operation">
-            <option value="replace">Find and replace</option>
-            <option value="prefix">Add prefix</option>
-            <option value="suffix">Add suffix</option>
-            <option value="number">Append sequence</option>
-            <option value="remove">Remove text</option>
-          </select></label>
-          <label id="rename-find-field"><span id="rename-find-label">Search</span><input id="rename-find" placeholder="Search"></label>
-          <label id="rename-replace-field">Replace<input id="rename-replace" placeholder="Replace"></label>
-        </div>
-        <button id="rename-selected" class="primary">Rename selected items</button>
-        <details class="module-panel project-operation">
-          <summary>Transfer Names</summary>
-          <div class="project-actions" role="group" aria-label="Transfer project item names">
-            <button id="renamer-copy-names" type="button" title="Copy names from the selected items in the Project panel">Copy Names</button>
-            <button id="renamer-apply-names" type="button" title="Apply the copied names to the selected destination items in the Project panel" disabled>Apply Names</button>
-          </div>
-          <label>Suffix<input id="renamer-name-suffix" type="text" placeholder="Optional, e.g. _Checker"></label>
-          <p id="renamer-copied-names" class="help">Names are paired in Project panel order.</p>
-        </details>
       </details>
     </section>
 

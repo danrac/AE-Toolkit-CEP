@@ -304,3 +304,6 @@ input, select, textarea { font-weight: 400; }
 .placement-options .check { display:flex; align-items:center; gap:5px; text-transform:none; letter-spacing:0; }
 .placement-options .check input { width:auto; margin:0; }
 .layer-placement-card h3 { text-transform:none; letter-spacing:0; }
+
+.host-progress { flex-shrink: 0; padding: 6px 8px; font-size: 11px; }
+.host-progress progress { display: block; width: 100%; height: 8px; margin-top: 4px; accent-color: var(--accent); }

@@ -61,6 +61,38 @@
         if (target) hideTooltip();
     }, true);
     function status(message, error) { var target = byId("status"); target.textContent = message; target.style.color = error ? "#ff9d9d" : "#91d0a4"; ["format-dialog", "custom-format-dialog"].forEach(function (id) { var dialog = byId(id); if (dialog && dialog.open) byId(id === "format-dialog" ? "format-dialog-status" : "custom-format-status").textContent = message; }); }
+    var hostActivity = [], hostActivityLabels = {
+        aetoolkitCepImportSourceProjects: "Importing source projects",
+        aetoolkitCepDiscoverSourceProjects: "Discovering source projects",
+        aetoolkitCepImportAssetPaths: "Importing assets",
+        aetoolkitCepImportFromFolder: "Importing assets",
+        aetoolkitCepModifySelectedComps: "Modifying compositions",
+        aetoolkitCepDuplicateCompTree: "Duplicating compositions",
+        aetoolkitCepCreateCheckers: "Creating checkers",
+        aetoolkitCepCreateCustomCheckers: "Creating checkers",
+        aetoolkitCepCaptureCheckerTemplates: "Capturing checker templates",
+        aetoolkitCepAnalyzeCompositionCleanup: "Analyzing compositions",
+        aetoolkitCepExecuteCompositionCleanup: "Cleaning compositions",
+        aetoolkitCepLocalizeSelectedAssets: "Localizing assets",
+        aetoolkitCepOrganizeProject: "Organizing project",
+        aetoolkitCepRenderSelected: "Rendering compositions"
+    };
+    function beginHostActivity(name) {
+        var label = hostActivityLabels[name];
+        if (!label) return function () {};
+        var task = { label: label }, panel = byId("host-progress"), caption = byId("host-progress-label");
+        function refresh() {
+            panel.hidden = !hostActivity.length;
+            caption.textContent = hostActivity.length ? hostActivity[0].label + "…" +
+                (hostActivity.length > 1 ? " (" + hostActivity.length + " tasks pending)" : "") : "";
+        }
+        hostActivity.push(task);
+        refresh();
+        return function () {
+            var index = hostActivity.indexOf(task);
+            if (index !== -1) { hostActivity.splice(index, 1); refresh(); }
+        };
+    }
     function callHost(name, argument, callback) {
         if (backupOffline && ["aetoolkitCepSaveState", "aetoolkitCepStorePresetAssets", "aetoolkitCepCaptureCheckerTemplates"].indexOf(name) !== -1) { if (callback) callback("ERROR: Using a local backup. Reconnect the shared library before saving preset changes."); return; }
         if (name === "aetoolkitCepSaveState" && !libraryReady) { callback("ERROR: Library unavailable. Refresh or choose a library before saving."); return; }
@@ -69,14 +101,16 @@
         var setup = "AEToolkitLibraryRoot = " + JSON.stringify(effectiveRoot) + ";", root = cs.getExtensionPath();
         if (root) setup += "AEToolkitHostDirectory = new Folder(" + JSON.stringify(root + "/host") + ").fsName;";
         function execute(release) {
+            var finish = beginHostActivity(name);
             try {
                 cs.evalScript(setup + name + "(" + JSON.stringify(argument || "") + ")", function (result) {
+                    finish();
                     if (name === "aetoolkitCepSaveState" && result === "OK") state.libraryRevision = Number(state.libraryRevision || 0) + 1;
                     if (release) try { release(); } catch (error) { status("Saved, but library lock cleanup failed: " + error.message, true); }
                     if (callback) callback(result);
                     if ((result === "OK" && name === "aetoolkitCepSaveState") || (name === "aetoolkitCepCaptureCheckerTemplates" && result && result.charAt(0) === "{")) syncLocalBackup(backupSource);
                 });
-            } catch (error) { if (release) release(); if (callback) callback("ERROR: " + error.message); }
+            } catch (error) { finish(); if (release) release(); if (callback) callback("ERROR: " + error.message); }
         }
         if (name !== "aetoolkitCepSaveState") { execute(); return; }
         cs.evalScript(setup + "aetoolkitCepStatePath()", function (path) {
